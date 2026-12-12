@@ -22,7 +22,9 @@ BASE = Path(__file__).resolve().parent
 MODEL_DIR = BASE / "models"
 DATA_DIR = BASE / "data"
 
-app = Flask(__name__)
+# File statis ada di public/static: Vercel menyajikan folder public/ lewat CDN,
+# dan Flask lokal menyajikannya dari folder yang sama di URL /static.
+app = Flask(__name__, static_folder=str(BASE / "public" / "static"), static_url_path="/static")
 
 LABEL_FITUR = {
     "PT08.S1(CO)": ("Sensor S1 (CO)", "respons sensor"),
