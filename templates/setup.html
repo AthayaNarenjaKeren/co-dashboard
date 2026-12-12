@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block judul %}File model belum ada{% endblock %}
+{% block isi %}
+<section class="intro">
+  <h1>File model belum ditemukan</h1>
+  <p class="lead">Aplikasi membutuhkan file hasil export dari Google Colab sebelum dashboard bisa ditampilkan.</p>
+</section>
+<section class="panel">
+  <p>File yang belum ada: <strong>{{ hilang|join(', ') }}</strong>.</p>
+  <ol class="alur">
+    <li>Tempel isi <code>colab_export_cell.py</code> sebagai sel baru di akhir notebook, lalu jalankan.</li>
+    <li>Ekstrak <code>co_model_export.zip</code> yang terunduh.</li>
+    <li>Salin isi folder <code>models/</code> dan <code>data/</code> ke folder aplikasi ini, lalu jalankan ulang aplikasi.</li>
+  </ol>
+</section>
+{% endblock %}

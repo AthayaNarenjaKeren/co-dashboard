@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block judul %}Dashboard{% endblock %}
+{% block isi %}
+{% set ds = meta.dataset %}
+
+<section class="intro">
+  <h1>Prediksi konsentrasi CO dari sensor gas murah</h1>
+  <p class="lead">
+    Lima sensor metal oxide hanya menghasilkan respons listrik, bukan kadar gas.
+    Model di aplikasi ini belajar menerjemahkan respons tersebut, bersama suhu dan
+    kelembapan, menjadi konsentrasi CO (mg/m³) seperti yang diukur alat referensi.
+  </p>
+</section>
+
+<section class="panel hero-panel" aria-labelledby="judul-seri">
+  <div class="panel-head panel-head-baris">
+    <div>
+      <h2 id="judul-seri">CO aktual vs prediksi {{ meta.model_terbaik }} pada data testing</h2>
+      <p class="muted">{{ ds.periode_test[0]|tanggal }} sampai {{ ds.periode_test[1]|tanggal }}, {{ ds.baris_test|angka(0) }} jam pengukuran yang belum pernah dilihat model.</p>
+    </div>
+    {% if grafik.seri %}
+    <div class="segmen" role="group" aria-label="Resolusi grafik">
+      <button type="button" data-resolusi="harian" aria-pressed="true">Rata-rata harian</button>
+      <button type="button" data-resolusi="jam" aria-pressed="false">Per jam</button>
+    </div>
+    {% endif %}
+  </div>
+  {% if grafik.seri %}
+  <div class="chart chart-tall"><canvas id="grafik-seri" role="img" aria-label="Grafik garis CO aktual dan prediksi pada periode testing"></canvas></div>
+  <details class="tabel-alt">
+    <summary>Lihat sebagai tabel (50 baris pertama)</summary>
+    <table>
+      <thead><tr><th>Waktu</th><th class="num">CO aktual</th><th class="num">Prediksi</th></tr></thead>
+      <tbody>
+      {% for i in range(50) if i < grafik.seri.waktu|length %}
+        <tr><td>{{ grafik.seri.waktu[i] }}</td><td class="num">{{ grafik.seri.aktual[i]|angka(1) }}</td><td class="num">{{ grafik.seri.prediksi[i]|angka(2) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% else %}
+  <p class="kosong">Grafik ini muncul setelah file <code>data/test_predictions.csv</code> dari Colab ditambahkan.</p>
+  {% endif %}
+
+  <dl class="angka-utama">
+    <div>
+      <dt>MAE</dt>
+      <dd>{{ terbaik.mae|angka(3) }} <span>mg/m³</span></dd>
+      <p>Rata-rata prediksi meleset sekitar {{ terbaik.mae|angka(2) }} mg/m³ dari alat referensi.</p>
+    </div>
+    <div>
+      <dt>RMSE</dt>
+      <dd>{{ terbaik.rmse|angka(3) }} <span>mg/m³</span></dd>
+      <p>Lebih besar dari MAE karena kesalahan besar diberi bobot lebih.</p>
+    </div>
+    <div>
+      <dt>R²</dt>
+      <dd>{{ terbaik.r2|angka(3) }}</dd>
+      <p>Model menjelaskan sekitar {{ (terbaik.r2 * 100)|angka(1) }}% variasi CO di data testing.</p>
+    </div>
+  </dl>
+</section>
+
+<section class="grid-2">
+  <div class="panel" aria-labelledby="judul-banding">
+    <div class="panel-head">
+      <h2 id="judul-banding">Perbandingan tiga model</h2>
+      <p class="muted">Dilatih pada data yang sama, diuji pada periode testing yang sama.</p>
+    </div>
+    <table class="tabel-metrik">
+      <thead><tr><th>Model</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">R²</th></tr></thead>
+      <tbody>
+      {% for m in metrik_urut %}
+        <tr {% if m.model == meta.model_terbaik %}class="baris-terbaik"{% endif %}>
+          <td><span class="swatch s-{{ kode_model[m.model] }}" aria-hidden="true"></span>{{ m.model }}{% if m.model == meta.model_terbaik %} <span class="tag">terbaik</span>{% endif %}</td>
+          <td class="num">{{ m.mae|angka(3) }}</td>
+          <td class="num">{{ m.rmse|angka(3) }}</td>
+          <td class="num">{{ m.r2|angka(3) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="mini-grid">
+      <figure><figcaption>MAE (lebih kecil lebih baik)</figcaption><div class="chart chart-mini"><canvas id="grafik-mae" role="img" aria-label="Perbandingan MAE"></canvas></div></figure>
+      <figure><figcaption>RMSE (lebih kecil lebih baik)</figcaption><div class="chart chart-mini"><canvas id="grafik-rmse" role="img" aria-label="Perbandingan RMSE"></canvas></div></figure>
+      <figure><figcaption>R² (lebih besar lebih baik)</figcaption><div class="chart chart-mini"><canvas id="grafik-r2" role="img" aria-label="Perbandingan R²"></canvas></div></figure>
+    </div>
+  </div>
+
+  <div class="panel" aria-labelledby="judul-fitur">
+    <div class="panel-head">
+      <h2 id="judul-fitur">Fitur yang paling berpengaruh</h2>
+      <p class="muted">Feature importance dari Random Forest dan Gradient Boosting. Nilainya relatif; total tiap model = 1.</p>
+    </div>
+    <div class="chart chart-fitur"><canvas id="grafik-fitur" role="img" aria-label="Feature importance Random Forest dan Gradient Boosting"></canvas></div>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="panel" aria-labelledby="judul-data">
+    <div class="panel-head"><h2 id="judul-data">Data yang dipakai</h2></div>
+    <dl class="fakta">
+      <div><dt>Dataset awal</dt><dd>{{ ds.baris_awal|angka(0) }} baris, {{ ds.kolom_awal }} kolom</dd></div>
+      <div><dt>Periode pengukuran</dt><dd>{{ ds.periode_data[0]|tanggal }} sampai {{ ds.periode_data[1]|tanggal }}</dd></div>
+      <div><dt>Baris dengan CO valid</dt><dd>{{ ds.baris_co_valid|angka(0) }} (nilai −200 dihapus)</dd></div>
+      <div><dt>Data training</dt><dd>{{ ds.baris_train|angka(0) }} baris, {{ ds.periode_train[0]|tanggal }} sampai {{ ds.periode_train[1]|tanggal }}</dd></div>
+      <div><dt>Data testing</dt><dd>{{ ds.baris_test|angka(0) }} baris, periode setelah training (pembagian kronologis 80:20)</dd></div>
+      <div><dt>Konsentrasi CO</dt><dd>rata-rata {{ ds.co_mean|angka(2) }}, median {{ ds.co_median|angka(2) }}, rentang {{ ds.co_min|angka(1) }} sampai {{ ds.co_max|angka(1) }} mg/m³</dd></div>
+      <div><dt>Fitur model</dt><dd>5 respons sensor, suhu, kelembapan relatif dan absolut, serta Jam, Hari, Bulan</dd></div>
+    </dl>
+  </div>
+
+  <div class="panel" aria-labelledby="judul-jam">
+    <div class="panel-head">
+      <h2 id="judul-jam">Rata-rata CO per jam</h2>
+      <p class="muted">Dari seluruh {{ ds.baris_co_valid|angka(0) }} pengukuran CO yang valid.</p>
+    </div>
+    <div class="chart"><canvas id="grafik-jam" role="img" aria-label="Rata-rata CO per jam dalam sehari"></canvas></div>
+  </div>
+</section>
+
+<section class="ajakan">
+  <p>Punya nilai respons sensor sendiri, atau ingin mencoba satu jam dari data testing?</p>
+  <a class="tombol" href="{{ url_for('halaman_prediksi') }}">Buka halaman prediksi</a>
+</section>
+{% endblock %}
+
+{% block skrip %}
+<script id="data-grafik" type="application/json">{{ grafik|tojson }}</script>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+<script>GrafikCO.dashboard(JSON.parse(document.getElementById('data-grafik').textContent));</script>
+{% endblock %}

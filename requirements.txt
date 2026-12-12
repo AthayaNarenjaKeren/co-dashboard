@@ -1,0 +1,8 @@
+flask>=3.0
+gunicorn>=22.0
+joblib>=1.3
+# Tiga baris di bawah WAJIB disamakan dengan versi di Google Colab.
+# Sel export mencetak baris yang tepat; tempel di sini menggantikan tiga baris ini.
+scikit-learn==1.6.1
+numpy==2.4.6
+pandas==2.2.3

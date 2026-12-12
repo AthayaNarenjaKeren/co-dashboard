@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block judul %}Prediksi CO{% endblock %} | Kalibrasi Sensor CO</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark" aria-hidden="true">CO</span>
+        <span class="brand-text">Kalibrasi Sensor CO<small>Air Quality Dataset, UCI</small></span>
+      </a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a href="{{ url_for('dashboard') }}" {% if halaman == 'dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+        <a href="{{ url_for('halaman_prediksi') }}" {% if halaman == 'prediksi' %}aria-current="page"{% endif %}>Prediksi</a>
+        <a href="{{ url_for('halaman_model') }}" {% if halaman == 'model' %}aria-current="page"{% endif %}>Tentang model</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    {% block isi %}{% endblock %}
+  </main>
+
+  <footer class="wrap footer">
+    <p>Data: Air Quality Dataset, S. De Vito, UCI Machine Learning Repository (CC BY 4.0).</p>
+  </footer>
+  {% block skrip %}{% endblock %}
+</body>
+</html>

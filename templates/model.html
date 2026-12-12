@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block judul %}Tentang model{% endblock %}
+{% block isi %}
+{% set ds = meta.dataset %}
+<section class="intro">
+  <h1>Tentang model</h1>
+  <p class="lead">
+    Tiga algoritma regresi dibandingkan. Random Forest adalah model utama dalam judul proyek;
+    {{ meta.model_terbaik }} dipakai sebagai model utama di aplikasi karena hasil evaluasinya paling baik
+    pada data testing. Prediksi Random Forest tetap ditampilkan sebagai pembanding.
+  </p>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>Hasil evaluasi pada data testing</h2></div>
+  <table class="tabel-metrik">
+    <thead><tr><th>Model</th><th>Peran</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">R²</th></tr></thead>
+    <tbody>
+    {% set peran = {"Linear Regression": "Baseline linear", "Random Forest": "Model utama penelitian", "Gradient Boosting": "Pembanding ensemble"} %}
+    {% for m in metrik_urut %}
+      <tr {% if m.model == meta.model_terbaik %}class="baris-terbaik"{% endif %}>
+        <td><span class="swatch s-{{ kode_model[m.model] }}" aria-hidden="true"></span>{{ m.model }}{% if m.model == meta.model_terbaik %} <span class="tag">dipakai aplikasi</span>{% endif %}</td>
+        <td>{{ peran.get(m.model, '') }}</td>
+        <td class="num">{{ m.mae|angka(6) }}</td>
+        <td class="num">{{ m.rmse|angka(6) }}</td>
+        <td class="num">{{ m.r2|angka(6) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted kecil">Angka ini dibaca langsung dari <code>metadata.json</code> hasil export notebook, jadi sama dengan tabel evaluasi di laporan.
+  Selisih antarmodel diukur pada satu kali pembagian data, sehingga belum menunjukkan keunggulan yang berlaku umum.</p>
+</section>
+
+<section class="grid-2">
+  <div class="panel">
+    <div class="panel-head"><h2>Alur dari input ke prediksi</h2>
+    <p class="muted">Langkah yang sama dengan notebook, tanpa melatih ulang model.</p></div>
+    <ol class="alur">
+      <li><strong>Baca input.</strong> Lima respons sensor, suhu, RH, AH, serta waktu pengukuran.</li>
+      <li><strong>Tandai data hilang.</strong> Nilai −200 atau kolom kosong diubah menjadi NaN.</li>
+      <li><strong>Buat fitur waktu.</strong> Jam (0–23), Hari (Senin = 0 sampai Minggu = 6), dan Bulan (1–12) dari waktu pengukuran.</li>
+      <li><strong>Susun 11 fitur</strong> dengan urutan yang sama seperti data training.</li>
+      <li><strong>Isi NaN dengan median training</strong> memakai imputer tersimpan (hanya <code>transform</code>, tidak dihitung ulang).</li>
+      <li><strong>Prediksi</strong> dengan model tersimpan, lalu tampilkan hasil dalam mg/m³.</li>
+    </ol>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Keterbatasan</h2></div>
+    <ul class="poin">
+      <li>Data berasal dari satu perangkat multisensor di satu kota di Italia, sehingga belum tentu berlaku untuk sensor atau lokasi lain.</li>
+      <li>Data training hanya mencakup {{ ds.periode_train[0]|tanggal }} sampai {{ ds.periode_train[1]|tanggal }}. {% if bulan_tidak_ada %}Bulan {{ bulan_tidak_ada|join(', ') }} tidak pernah muncul di data training, dan fitur{% else %}Fitur{% endif %} Bulan lebih banyak mewakili periode pengamatan daripada pola musiman.</li>
+      <li>Model berbasis pohon tidak dapat memprediksi di luar pola yang pernah dipelajari. Aplikasi memberi peringatan jika input berada di luar rentang data training.</li>
+      <li>Ini adalah model kalibrasi untuk data per jam, bukan sistem pemantauan kualitas udara real-time.</li>
+    </ul>
+    <dl class="fakta fakta-kecil">
+      <div><dt>scikit-learn saat export</dt><dd>{{ meta.versi.sklearn }}</dd></div>
+      <div><dt>Model dipakai</dt><dd>{{ meta.model_terbaik }}</dd></div>
+    </dl>
+  </div>
+</section>
+{% endblock %}

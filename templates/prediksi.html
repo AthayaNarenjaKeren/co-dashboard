@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block judul %}Prediksi{% endblock %}
+{% block isi %}
+<section class="intro">
+  <h1>Hitung konsentrasi CO</h1>
+  <p class="lead">
+    Masukkan respons kelima sensor, suhu, kelembapan, serta waktu pengukuran.
+    Kolom yang dikosongkan (atau diisi −200) diisi dengan median data training, sama seperti di notebook.
+  </p>
+</section>
+
+<div class="grid-prediksi">
+  <form class="panel form" method="post" action="{{ url_for('halaman_prediksi') }}#hasil" id="form-prediksi" novalidate>
+    <div class="form-head">
+      <h2>Input pengukuran</h2>
+      {% if ada_contoh %}
+      <button type="button" class="tombol tombol-kedua" id="isi-contoh">Isi dari data testing</button>
+      {% endif %}
+    </div>
+    <p class="muted kecil" id="info-contoh" aria-live="polite"></p>
+
+    <div class="field field-lebar">
+      <label for="datetime">Tanggal dan jam pengukuran</label>
+      <input type="datetime-local" id="datetime" name="datetime" step="3600" required value="{{ nilai.get('datetime', '') }}">
+      <small>Dipakai untuk fitur Jam, Hari, dan Bulan.</small>
+    </div>
+
+    <fieldset>
+      <legend>Respons sensor metal oxide</legend>
+      <div class="field-grid">
+      {% for c in meta.fitur_sensor[:5] %}
+        {% set lo, hi = meta.rentang_fitur[c] %}
+        <div class="field">
+          <label for="f{{ loop.index }}">{{ label_fitur[c][0] }}</label>
+          <input type="text" inputmode="decimal" id="f{{ loop.index }}" name="{{ c }}" value="{{ nilai.get(c, '')|tampil }}"{% if nilai.get(c, '')|tampil != nilai.get(c, '') %} data-asli="{{ nilai.get(c, '') }}"{% endif %} placeholder="median {{ meta.median_imputasi[c]|angka(0) }}">
+          <small>Rentang training {{ lo|angka(0) }} sampai {{ hi|angka(0) }}</small>
+        </div>
+      {% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Kondisi lingkungan</legend>
+      <div class="field-grid">
+      {% for c in meta.fitur_sensor[5:] %}
+        {% set lo, hi = meta.rentang_fitur[c] %}
+        <div class="field">
+          <label for="g{{ loop.index }}">{{ label_fitur[c][0] }}{% if c != 'AH' %} ({{ label_fitur[c][1] }}){% endif %}</label>
+          <input type="text" inputmode="decimal" id="g{{ loop.index }}" name="{{ c }}" value="{{ nilai.get(c, '')|tampil }}"{% if nilai.get(c, '')|tampil != nilai.get(c, '') %} data-asli="{{ nilai.get(c, '') }}"{% endif %} placeholder="median {{ meta.median_imputasi[c]|angka(2) }}">
+          <small>Rentang training {{ lo|angka(1) }} sampai {{ hi|angka(1) }}</small>
+        </div>
+      {% endfor %}
+      </div>
+    </fieldset>
+
+    <input type="hidden" name="co_aktual" id="co_aktual" value="{{ nilai.get('co_aktual', '') }}">
+    <div class="form-aksi">
+      <button type="submit" class="tombol">Hitung prediksi</button>
+      <button type="reset" class="tombol tombol-teks" id="kosongkan">Kosongkan</button>
+    </div>
+  </form>
+
+  <section class="panel hasil" id="hasil" aria-live="polite" aria-labelledby="judul-hasil">
+    <h2 id="judul-hasil">Hasil</h2>
+    {% if galat %}
+      <div class="pesan pesan-galat" role="alert"><strong>Prediksi belum bisa dihitung.</strong> {{ galat }}</div>
+    {% elif hasil %}
+      {% set utama = hasil.hasil[0] %}
+      <div class="bacaan">
+        <p class="bacaan-label">Perkiraan CO menurut {{ utama.model }}</p>
+        <p class="bacaan-nilai">{{ utama.co|angka(2) }}<span>mg/m³</span></p>
+        {% if hasil.aktual is defined %}
+          {% set selisih = utama.co - hasil.aktual %}
+          <p class="bacaan-banding">Alat referensi mencatat <strong>{{ hasil.aktual|angka(1) }} mg/m³</strong>, selisih {{ selisih|angka(2) }} mg/m³.</p>
+        {% endif %}
+        <p class="muted kecil">Jam {{ hasil.waktu.jam }}, hari {{ hasil.waktu.hari }}, bulan {{ hasil.waktu.bulan }}.</p>
+      </div>
+
+      <h3>Pembanding</h3>
+      <ul class="daftar-model">
+      {% for h in hasil.hasil[1:] %}
+        <li><span class="swatch s-{{ h.kode }}" aria-hidden="true"></span>{{ h.model }}<strong>{{ h.co|angka(2) }} mg/m³</strong>
+          {% if h.mentah < 0 %}<small class="muted">nilai asli {{ h.mentah|angka(2) }}, dibulatkan ke 0</small>{% endif %}</li>
+      {% endfor %}
+      </ul>
+
+      {% if hasil.diisi %}
+      <div class="pesan pesan-info">
+        <strong>Diisi dengan median training:</strong>
+        {% for d in hasil.diisi %}{{ d.fitur }} ({{ d.median|angka(2) }}){% if not loop.last %}, {% endif %}{% endfor %}.
+      </div>
+      {% endif %}
+      {% for p in hasil.peringatan %}
+      <div class="pesan pesan-peringatan"><strong>Perhatikan:</strong> {{ p }}</div>
+      {% endfor %}
+    {% else %}
+      <p class="kosong">Isi form lalu pilih <em>Hitung prediksi</em>.{% if ada_contoh %} Untuk mencoba cepat, pakai <em>Isi dari data testing</em>: hasilnya bisa dibandingkan langsung dengan nilai alat referensi.{% endif %}</p>
+    {% endif %}
+    <p class="catatan">
+      Model dilatih dari satu perangkat sensor di satu kota di Italia ({{ meta.dataset.periode_train[0]|tanggal }} sampai {{ meta.dataset.periode_train[1]|tanggal }}).
+      Hasil ini adalah perkiraan kalibrasi, bukan pengukuran pengganti alat referensi.
+    </p>
+  </section>
+</div>
+{% endblock %}
+
+{% block skrip %}
+<script src="{{ url_for('static', filename='prediksi.js') }}"></script>
+{% endblock %}
