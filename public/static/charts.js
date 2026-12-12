@@ -35,58 +35,140 @@
   const grid = { color: v('--rule'), drawTicks: false };
   const tanpaGrid = { display: false };
 
-  function rataHarian(seri) {
-    const grup = new Map();
+  const NAMA_HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus',
+    'September', 'Oktober', 'November', 'Desember'];
+  const JAM = Array.from({ length: 24 }, (_, j) => String(j).padStart(2, '0'));
+
+  function tanggalPanjang(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, d));
+    return `${NAMA_HARI[t.getUTCDay()]}, ${d} ${NAMA_BULAN[m - 1]} ${y}`;
+  }
+
+  // Kelompokkan data per tanggal: rata-rata harian + isi 24 jam (null bila jam itu tidak ada datanya)
+  function kelompokHari(seri) {
+    const peta = new Map();
     seri.waktu.forEach((w, i) => {
       const hari = w.slice(0, 10);
-      if (!grup.has(hari)) grup.set(hari, { a: 0, p: 0, n: 0 });
-      const g = grup.get(hari); g.a += seri.aktual[i]; g.p += seri.prediksi[i]; g.n += 1;
+      const jam = Number(w.slice(11, 13));
+      if (!peta.has(hari)) peta.set(hari, { aktual: Array(24).fill(null), prediksi: Array(24).fill(null) });
+      const h = peta.get(hari);
+      h.aktual[jam] = seri.aktual[i];
+      h.prediksi[jam] = seri.prediksi[i];
     });
-    const hari = [...grup.keys()];
-    return { waktu: hari, aktual: hari.map((h) => grup.get(h).a / grup.get(h).n), prediksi: hari.map((h) => grup.get(h).p / grup.get(h).n) };
+    return peta;
+  }
+
+  function rataRata(arr) {
+    const v = arr.filter((x) => x !== null);
+    return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   }
 
   function seriWaktu(id, seri, namaModel) {
     const el = document.getElementById(id);
     if (!el || !seri) return;
-    const versi = { jam: seri, harian: rataHarian(seri) };
-    const keterangan = { jam: 'per jam', harian: 'rata-rata harian' };
+    const perHari = kelompokHari(seri);
+    const daftarHari = [...perHari.keys()];
+    const harian = {
+      label: daftarHari,
+      aktual: daftarHari.map((h) => rataRata(perHari.get(h).aktual)),
+      prediksi: daftarHari.map((h) => rataRata(perHari.get(h).prediksi)),
+    };
+
+    const nav = document.getElementById('navigasi-hari');
+    const pilih = document.getElementById('pilih-hari');
+    const sebelum = document.getElementById('hari-sebelum');
+    const berikut = document.getElementById('hari-berikut');
+    const ringkasan = document.getElementById('ringkasan-hari');
+    daftarHari.forEach((h) => {
+      const n = perHari.get(h).aktual.filter((x) => x !== null).length;
+      pilih.add(new Option(tanggalPanjang(h) + (n < 24 ? ` (${n} jam)` : ''), h));
+    });
+    // hari awal: hari pertama yang datanya lengkap 24 jam
+    let hariAktif = daftarHari.find((h) => perHari.get(h).aktual.every((x) => x !== null)) || daftarHari[0];
     let mode = 'harian';
+
     const chart = new Chart(el, {
       type: 'line',
       data: {
-        labels: versi[mode].waktu,
+        labels: harian.label,
         datasets: [
-          { label: 'CO aktual (alat referensi)', data: versi[mode].aktual, borderColor: WARNA.aktual, backgroundColor: WARNA.aktual,
-            borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0 },
-          { label: 'Prediksi ' + namaModel, data: versi[mode].prediksi, borderColor: WARNA[namaModel], backgroundColor: WARNA[namaModel],
-            borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: 0 },
+          { label: 'CO aktual (alat referensi)', data: harian.aktual, borderColor: WARNA.aktual, backgroundColor: WARNA.aktual,
+            borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0, spanGaps: false },
+          { label: 'Prediksi ' + namaModel, data: harian.prediksi, borderColor: WARNA[namaModel], backgroundColor: WARNA[namaModel],
+            borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0, spanGaps: false },
         ],
       },
       options: {
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { position: 'top', align: 'start' },
-          tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${angka(c.parsed.y)} mg/m³ (${keterangan[mode]})` } },
+          tooltip: {
+            callbacks: {
+              title: (c) => (mode === 'jam' ? `${tanggalPanjang(hariAktif)}, pukul ${c[0].label}.00`
+                : `${tanggalPanjang(c[0].label)} (rata-rata harian)`),
+              label: (c) => ` ${c.dataset.label}: ${c.parsed.y === null ? 'tidak ada data' : angka(c.parsed.y) + ' mg/m³'}`,
+            },
+          },
         },
         scales: {
-          x: { grid: tanpaGrid, ticks: { maxTicksLimit: window.innerWidth < 600 ? 3 : 8, maxRotation: 0, callback(val) { return this.getLabelForValue(val).slice(0, 10); } } },
+          x: { grid: tanpaGrid, title: { display: false, text: 'Jam' },
+            ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 600 ? 4 : 8,
+              callback(val) { const l = this.getLabelForValue(val); return mode === 'jam' ? l + '.00' : l.slice(0, 10); } } },
           y: { grid, border: { display: false }, beginAtZero: true, title: { display: true, text: 'CO (mg/m³)' } },
         },
       },
     });
+
+    function tampilkanHari() {
+      const h = perHari.get(hariAktif);
+      chart.data.labels = JAM;
+      chart.data.datasets[0].data = h.aktual;
+      chart.data.datasets[1].data = h.prediksi;
+      chart.data.datasets.forEach((d) => { d.pointRadius = 3; d.borderWidth = 2; });
+      chart.options.scales.x.title.display = true;
+      chart.options.scales.x.ticks.maxTicksLimit = window.innerWidth < 600 ? 7 : 12;
+      chart.update();
+
+      pilih.value = hariAktif;
+      const idx = daftarHari.indexOf(hariAktif);
+      sebelum.disabled = idx <= 0;
+      berikut.disabled = idx >= daftarHari.length - 1;
+
+      const pasangan = h.aktual.map((a, j) => [a, h.prediksi[j]]).filter(([a]) => a !== null);
+      const mae = pasangan.reduce((t, [a, p]) => t + Math.abs(a - p), 0) / pasangan.length;
+      let puncak = 0;
+      h.aktual.forEach((a, j) => { if (a !== null && (h.aktual[puncak] === null || a > h.aktual[puncak])) puncak = j; });
+      ringkasan.innerHTML =
+        `<div><dt>Jam tersedia</dt><dd>${pasangan.length} dari 24</dd></div>` +
+        `<div><dt>Rata-rata aktual</dt><dd>${angka(rataRata(h.aktual))} mg/m³</dd></div>` +
+        `<div><dt>Rata-rata prediksi</dt><dd>${angka(rataRata(h.prediksi))} mg/m³</dd></div>` +
+        `<div><dt>MAE hari ini</dt><dd>${angka(mae)} mg/m³</dd></div>` +
+        `<div><dt>Puncak aktual</dt><dd>pukul ${JAM[puncak]}.00</dd></div>`;
+    }
+
+    function tampilkanHarian() {
+      chart.data.labels = harian.label;
+      chart.data.datasets[0].data = harian.aktual;
+      chart.data.datasets[1].data = harian.prediksi;
+      chart.data.datasets.forEach((d) => { d.pointRadius = 0; d.borderWidth = 2; });
+      chart.options.scales.x.title.display = false;
+      chart.options.scales.x.ticks.maxTicksLimit = window.innerWidth < 600 ? 4 : 8;
+      chart.update();
+    }
+
     document.querySelectorAll('[data-resolusi]').forEach((btn) => {
       btn.addEventListener('click', () => {
         mode = btn.dataset.resolusi;
         document.querySelectorAll('[data-resolusi]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-        chart.data.labels = versi[mode].waktu;
-        chart.data.datasets[0].data = versi[mode].aktual;
-        chart.data.datasets[1].data = versi[mode].prediksi;
-        const tipis = mode === 'jam' ? 1.25 : 2;
-        chart.data.datasets.forEach((d) => { d.borderWidth = tipis; });
-        chart.update();
+        nav.hidden = mode !== 'jam';
+        if (mode === 'jam') tampilkanHari(); else tampilkanHarian();
       });
     });
+    pilih.addEventListener('change', () => { hariAktif = pilih.value; tampilkanHari(); });
+    sebelum.addEventListener('click', () => { hariAktif = daftarHari[daftarHari.indexOf(hariAktif) - 1]; tampilkanHari(); });
+    berikut.addEventListener('click', () => { hariAktif = daftarHari[daftarHari.indexOf(hariAktif) + 1]; tampilkanHari(); });
   }
 
   function batangMetrik(id, metrik, kunci, desimal) {

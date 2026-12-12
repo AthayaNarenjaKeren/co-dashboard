@@ -21,11 +21,20 @@
     {% if grafik.seri %}
     <div class="segmen" role="group" aria-label="Resolusi grafik">
       <button type="button" data-resolusi="harian" aria-pressed="true">Rata-rata harian</button>
-      <button type="button" data-resolusi="jam" aria-pressed="false">Per jam</button>
+      <button type="button" data-resolusi="jam" aria-pressed="false">Per jam (24 jam)</button>
     </div>
     {% endif %}
   </div>
   {% if grafik.seri %}
+  <div class="navigasi-hari" id="navigasi-hari" hidden>
+    <div class="navigasi-kontrol">
+      <button type="button" class="tombol-ikon" id="hari-sebelum" aria-label="Hari sebelumnya">‹</button>
+      <label class="sr-only" for="pilih-hari">Pilih tanggal</label>
+      <select id="pilih-hari"></select>
+      <button type="button" class="tombol-ikon" id="hari-berikut" aria-label="Hari berikutnya">›</button>
+    </div>
+    <dl class="ringkasan-hari" id="ringkasan-hari" aria-live="polite"></dl>
+  </div>
   <div class="chart chart-tall"><canvas id="grafik-seri" role="img" aria-label="Grafik garis CO aktual dan prediksi pada periode testing"></canvas></div>
   <details class="tabel-alt">
     <summary>Lihat sebagai tabel (50 baris pertama)</summary>

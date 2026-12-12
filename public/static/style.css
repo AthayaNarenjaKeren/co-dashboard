@@ -68,6 +68,18 @@ h3 { font-size: 1rem; font-weight: 600; margin: 24px 0 8px; }
 .grid-2 > .panel { margin-bottom: 24px; }
 
 /* hero */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.navigasi-hari { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin: 0 0 12px; }
+.navigasi-hari[hidden] { display: none; }
+.navigasi-kontrol { display: flex; align-items: center; gap: 6px; }
+.navigasi-kontrol select { font: inherit; font-size: .925rem; padding: 7px 10px; border: 1px solid #b9c4cb; border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); min-width: 230px; }
+.tombol-ikon { font: inherit; font-size: 1.15rem; line-height: 1; width: 36px; height: 36px; border: 1px solid #b9c4cb; border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer; }
+.tombol-ikon:hover:not(:disabled) { background: var(--page); }
+.tombol-ikon:disabled { opacity: .4; cursor: default; }
+.ringkasan-hari { display: flex; gap: 20px; margin: 0; flex-wrap: wrap; }
+.ringkasan-hari div { display: flex; flex-direction: column; }
+.ringkasan-hari dt { font-size: .78rem; color: var(--ink-2); }
+.ringkasan-hari dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .panel-head-baris { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .segmen { display: inline-flex; border: 1px solid var(--rule); border-radius: var(--radius-sm); padding: 2px; background: var(--page); }
 .segmen button { font: inherit; font-size: .875rem; border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; border-radius: 4px; cursor: pointer; }
@@ -174,6 +186,8 @@ input.baru-diisi { background: var(--brand-soft); transition: background-color .
 }
 @media (max-width: 600px) {
   .wrap { padding: 0 16px; }
+  .navigasi-kontrol { width: 100%; }
+  .navigasi-kontrol select { min-width: 0; flex: 1; }
   h1 { font-size: 1.65rem; }
   .panel { padding: 18px; }
   .angka-utama { grid-template-columns: 1fr; }
