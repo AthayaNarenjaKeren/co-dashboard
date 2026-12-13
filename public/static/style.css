@@ -109,7 +109,15 @@ th { font-weight: 500; color: var(--ink-2); font-size: .875rem; }
 .s-gb { background: var(--s-gb); } .s-rf { background: var(--s-rf); } .s-lr { background: var(--s-lr); }
 .tabel-alt { margin-top: 12px; font-size: .9rem; }
 .tabel-alt summary { cursor: pointer; color: var(--brand); }
-.tabel-alt table { margin-top: 8px; }
+.tabel-alt table { margin-top: 0; }
+.catatan-tabel { margin: 8px 0 10px; font-size: .85rem; color: var(--ink-2); max-width: 75ch; }
+.tabel-gulir { max-height: 380px; overflow-y: auto; border: 1px solid var(--rule); border-radius: var(--radius-sm); }
+.tabel-detail th { position: sticky; top: 0; background: var(--surface); z-index: 1; box-shadow: inset 0 -1px 0 var(--rule); }
+.tabel-detail th, .tabel-detail td { padding: 8px 12px; }
+.tabel-detail tbody tr:hover { background: var(--page); }
+.tabel-detail .baris-kosong td { color: var(--ink-2); font-style: italic; }
+.kolom-bar { width: 28%; }
+.bar-selisih { height: 8px; border-radius: 4px; background: var(--s-aktual); opacity: .45; min-width: 2px; }
 
 .mini-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 20px; }
 .mini-grid figure { margin: 0; min-width: 0; }
@@ -188,6 +196,8 @@ input.baru-diisi { background: var(--brand-soft); transition: background-color .
   .wrap { padding: 0 16px; }
   .navigasi-kontrol { width: 100%; }
   .navigasi-kontrol select { min-width: 0; flex: 1; }
+  .kolom-bar { display: none; }
+  .tabel-detail th, .tabel-detail td { padding: 8px 6px; }
   h1 { font-size: 1.65rem; }
   .panel { padding: 18px; }
   .angka-utama { grid-template-columns: 1fr; }

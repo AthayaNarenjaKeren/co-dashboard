@@ -46,6 +46,12 @@
     return `${NAMA_HARI[t.getUTCDay()]}, ${d} ${NAMA_BULAN[m - 1]} ${y}`;
   }
 
+  function tanggalPendek(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const t = new Date(Date.UTC(y, m - 1, d));
+    return `${NAMA_HARI[t.getUTCDay()].slice(0, 3)}, ${d} ${NAMA_BULAN[m - 1].slice(0, 3)} ${y}`;
+  }
+
   // Kelompokkan data per tanggal: rata-rata harian + isi 24 jam (null bila jam itu tidak ada datanya)
   function kelompokHari(seri) {
     const peta = new Map();
@@ -121,6 +127,28 @@
       },
     });
 
+    const isiTabel = document.getElementById('isi-tabel');
+    const judulTabel = document.getElementById('judul-tabel');
+    const kolomWaktu = document.getElementById('kolom-waktu');
+
+    function isiTabelDetail(label, aktual, prediksi, judul, namaKolom) {
+      if (!isiTabel) return;
+      judulTabel.textContent = judul;
+      kolomWaktu.textContent = namaKolom;
+      const selisih = aktual.map((a, i) => (a === null || prediksi[i] === null ? null : prediksi[i] - a));
+      const maks = Math.max(...selisih.filter((x) => x !== null).map(Math.abs), 0.01);
+      isiTabel.innerHTML = label.map((l, i) => {
+        if (aktual[i] === null) {
+          return `<tr class="baris-kosong"><td>${l}</td><td class="num">–</td><td class="num">–</td><td class="num">tidak ada data</td><td class="kolom-bar"></td></tr>`;
+        }
+        const d = selisih[i];
+        const tanda = d > 0 ? '+' : d < 0 ? '−' : '';
+        return `<tr><td>${l}</td><td class="num">${angka(aktual[i])}</td><td class="num">${angka(prediksi[i])}</td>` +
+          `<td class="num">${tanda}${angka(Math.abs(d))}</td>` +
+          `<td class="kolom-bar"><div class="bar-selisih" style="width:${(Math.abs(d) / maks) * 100}%"></div></td></tr>`;
+      }).join('');
+    }
+
     function tampilkanHari() {
       const h = perHari.get(hariAktif);
       chart.data.labels = JAM;
@@ -146,6 +174,8 @@
         `<div><dt>Rata-rata prediksi</dt><dd>${angka(rataRata(h.prediksi))} mg/m³</dd></div>` +
         `<div><dt>MAE hari ini</dt><dd>${angka(mae)} mg/m³</dd></div>` +
         `<div><dt>Puncak aktual</dt><dd>pukul ${JAM[puncak]}.00</dd></div>`;
+      isiTabelDetail(JAM.map((j) => j + '.00'), h.aktual, h.prediksi,
+        `Lihat angka per jam untuk ${tanggalPanjang(hariAktif)}`, 'Jam');
     }
 
     function tampilkanHarian() {
@@ -156,6 +186,8 @@
       chart.options.scales.x.title.display = false;
       chart.options.scales.x.ticks.maxTicksLimit = window.innerWidth < 600 ? 4 : 8;
       chart.update();
+      isiTabelDetail(harian.label.map(tanggalPendek), harian.aktual, harian.prediksi,
+        `Lihat angka rata-rata per hari (${harian.label.length} hari)`, 'Tanggal');
     }
 
     document.querySelectorAll('[data-resolusi]').forEach((btn) => {
@@ -166,6 +198,7 @@
         if (mode === 'jam') tampilkanHari(); else tampilkanHarian();
       });
     });
+    tampilkanHarian();
     pilih.addEventListener('change', () => { hariAktif = pilih.value; tampilkanHari(); });
     sebelum.addEventListener('click', () => { hariAktif = daftarHari[daftarHari.indexOf(hariAktif) - 1]; tampilkanHari(); });
     berikut.addEventListener('click', () => { hariAktif = daftarHari[daftarHari.indexOf(hariAktif) + 1]; tampilkanHari(); });

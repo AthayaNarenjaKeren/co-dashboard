@@ -36,16 +36,16 @@
     <dl class="ringkasan-hari" id="ringkasan-hari" aria-live="polite"></dl>
   </div>
   <div class="chart chart-tall"><canvas id="grafik-seri" role="img" aria-label="Grafik garis CO aktual dan prediksi pada periode testing"></canvas></div>
-  <details class="tabel-alt">
-    <summary>Lihat sebagai tabel (50 baris pertama)</summary>
-    <table>
-      <thead><tr><th>Waktu</th><th class="num">CO aktual</th><th class="num">Prediksi</th></tr></thead>
-      <tbody>
-      {% for i in range(50) if i < grafik.seri.waktu|length %}
-        <tr><td>{{ grafik.seri.waktu[i] }}</td><td class="num">{{ grafik.seri.aktual[i]|angka(1) }}</td><td class="num">{{ grafik.seri.prediksi[i]|angka(2) }}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+  <details class="tabel-alt" id="tabel-detail">
+    <summary id="judul-tabel">Lihat angka rata-rata per hari</summary>
+    <p class="catatan-tabel">Angka yang sama dengan grafik di atas. <strong>Selisih</strong> = prediksi − aktual:
+      positif berarti model menebak terlalu tinggi, negatif berarti terlalu rendah. Batang abu-abu menunjukkan besar selisihnya. Jam tanpa data adalah jam yang nilai CO-nya −200 di dataset asli.</p>
+    <div class="tabel-gulir">
+      <table class="tabel-detail">
+        <thead><tr><th id="kolom-waktu">Tanggal</th><th class="num">CO aktual</th><th class="num">Prediksi</th><th class="num">Selisih</th><th class="kolom-bar"><span class="sr-only">Besar selisih</span></th></tr></thead>
+        <tbody id="isi-tabel"></tbody>
+      </table>
+    </div>
   </details>
   {% else %}
   <p class="kosong">Grafik ini muncul setelah file <code>data/test_predictions.csv</code> dari Colab ditambahkan.</p>
